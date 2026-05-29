@@ -15,7 +15,7 @@ import {
 } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import useAppStore from '@/stores/useAppStore';
-import { ENV_CONFIG, MODULE_CODES } from '@/lib/env';
+import { ENV_CONFIG } from '@/lib/env';
 import { usePermission } from '@/hooks/usePermission';
 
 const { Header, Sider, Content } = Layout;
@@ -24,40 +24,37 @@ interface MenuItem {
   key: string;
   icon: React.ReactNode;
   label: string;
-  moduleCode: string;
+  permission: string;
 }
 
 const allMenuItems: MenuItem[] = [
-  { key: '/', icon: <DashboardOutlined />, label: '仪表盘', moduleCode: 'dsb' },
-  { key: '/models', icon: <CodeSandboxOutlined />, label: '模型管理', moduleCode: 'mdl' },
-  { key: '/evaluation', icon: <ExperimentOutlined />, label: '模型评测', moduleCode: 'eva' },
-  { key: '/datasets', icon: <DatabaseOutlined />, label: '数据集管理', moduleCode: 'dst' },
-  { key: '/system', icon: <SettingOutlined />, label: '系统管理', moduleCode: 'sys' },
+  { key: '/', icon: <DashboardOutlined />, label: '仪表盘', permission: 'dashboard' },
+  { key: '/models', icon: <CodeSandboxOutlined />, label: '模型管理', permission: 'model:read' },
+  { key: '/evaluation', icon: <ExperimentOutlined />, label: '模型评测', permission: 'evaluation:read' },
+  { key: '/datasets', icon: <DatabaseOutlined />, label: '数据集管理', permission: 'dataset:read' },
+  { key: '/system', icon: <SettingOutlined />, label: '系统管理', permission: 'system:read' },
 ];
 
 function BaseLayout() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { token } = theme.useToken();
+  const { token: themeToken } = theme.useToken();
 
   const collapsed = useAppStore((s) => s.collapsed);
   const setCollapsed = useAppStore((s) => s.setCollapsed);
   const user = useAppStore((s) => s.user);
   const logout = useAppStore((s) => s.logout);
 
-  const { hasPermission, currentEnv, availableEnvs, canSwitchEnv, switchEnv } = usePermission();
+  const { hasPermission, currentEnv, availableEnvs, canSwitchEnv, switchEnv } =
+    usePermission();
 
-  // 按当前环境权限过滤菜单
+  // 按权限过滤菜单
   const visibleMenuItems: MenuProps['items'] = useMemo(
     () =>
       allMenuItems
-        .filter((item) => {
-          const moduleCode = MODULE_CODES[item.key.replace('/', '')];
-          if (!moduleCode) return true; // 兜底
-          return hasPermission(moduleCode);
-        })
-        .map(({ moduleCode: _mc, ...rest }) => rest),
+        .filter((item) => hasPermission(item.permission))
+        .map(({ permission: _p, ...rest }) => rest),
     [hasPermission],
   );
 
@@ -69,21 +66,14 @@ function BaseLayout() {
   const envColor = currentEnv === 'prod' ? 'blue' : 'orange';
   const envLabel = ENV_CONFIG[currentEnv].label;
 
-  // 环境切换菜单
   const envMenuItems: MenuProps['items'] = availableEnvs.map((env) => ({
     key: env,
     label: ENV_CONFIG[env].label,
     icon: env === currentEnv ? <span style={{ color: '#1677ff' }}>●</span> : undefined,
   }));
 
-  // 用户菜单
   const userMenuItems: MenuProps['items'] = [
-    {
-      key: 'logout',
-      icon: <LogoutOutlined />,
-      label: '退出登录',
-      danger: true,
-    },
+    { key: 'logout', icon: <LogoutOutlined />, label: '退出登录', danger: true },
   ];
 
   const handleUserMenuClick: MenuProps['onClick'] = ({ key }) => {
@@ -103,7 +93,7 @@ function BaseLayout() {
         trigger={null}
         collapsible
         collapsed={collapsed}
-        style={{ background: token.colorBgContainer }}
+        style={{ background: themeToken.colorBgContainer }}
       >
         <div
           style={{
@@ -111,10 +101,10 @@ function BaseLayout() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            borderBottom: `1px solid ${token.colorBorderSecondary}`,
+            borderBottom: `1px solid ${themeToken.colorBorderSecondary}`,
             fontWeight: 700,
             fontSize: collapsed ? 14 : 18,
-            color: token.colorPrimary,
+            color: themeToken.colorPrimary,
             whiteSpace: 'nowrap',
           }}
         >
@@ -132,12 +122,12 @@ function BaseLayout() {
       <Layout>
         <Header
           style={{
-            background: token.colorBgContainer,
+            background: themeToken.colorBgContainer,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '0 24px',
-            borderBottom: `1px solid ${token.colorBorderSecondary}`,
+            borderBottom: `1px solid ${themeToken.colorBorderSecondary}`,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -147,7 +137,6 @@ function BaseLayout() {
               onClick={() => setCollapsed(!collapsed)}
             />
 
-            {/* 环境切换 */}
             {canSwitchEnv && (
               <Dropdown
                 menu={{ items: envMenuItems, onClick: handleEnvMenuClick }}
@@ -162,7 +151,6 @@ function BaseLayout() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            {/* 单环境用户显示环境标签 */}
             {!canSwitchEnv && (
               <Tag color={envColor} style={{ margin: 0 }}>
                 {envLabel}
@@ -175,14 +163,7 @@ function BaseLayout() {
               onOpenChange={setDropdownOpen}
               placement="bottomRight"
             >
-              <div
-                style={{
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
+              <div style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Avatar size={32} icon={<UserOutlined />} />
                 <span>{user?.name ?? '管理员'}</span>
               </div>
@@ -194,8 +175,8 @@ function BaseLayout() {
           style={{
             margin: 24,
             padding: 24,
-            background: token.colorBgContainer,
-            borderRadius: token.borderRadiusLG,
+            background: themeToken.colorBgContainer,
+            borderRadius: themeToken.borderRadiusLG,
             overflow: 'auto',
           }}
         >

@@ -1,2 +1,12 @@
+packages:
+  - 'packages/*'
+  - 'shared'
+
+allowBuilds:
+  better-sqlite3: set this to true or false
+  esbuild: true
+  lefthook: true
+
 onlyBuiltDependencies:
+  - esbuild
   - lefthook

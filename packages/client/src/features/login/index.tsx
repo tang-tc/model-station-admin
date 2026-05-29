@@ -11,32 +11,40 @@ interface LoginForm {
 }
 
 /**
- * Mock 登录：根据用户名前缀模拟不同权限组合。
+ * Mock 登录：根据用户名模拟不同权限组合。
+ *
+ * 权限码语义化标准：
+ *   dashboard  model:read model:write model:delete model:export
+ *   evaluation:read evaluation:write
+ *   dataset:read dataset:write dataset:upload
+ *   system:read system:write
+ *
+ * 环境不嵌入权限码，通过 availableEnvs 独立控制。
  * 实际接入后替换为真实登录 API。
  */
 function mockLogin(username: string) {
-  if (username === 'test') {
-    // 仅测试环境: dsb + mdl + eva
-    return { permissions: ['testdsb', 'testmdl', 'testeva'] };
-  }
   if (username === 'prod') {
-    // 仅正式环境: 全部模块
-    return { permissions: ['dsb', 'mdl', 'eva', 'dst', 'sys'] };
+    return {
+      permissions: ['model:read', 'model:write', 'evaluation:read', 'dataset:read', 'dataset:write'],
+      availableEnvs: ['prod'] as const,
+    };
   }
-  // 默认 admin: 双环境全权限
+  if (username === 'test') {
+    return {
+      permissions: ['model:read', 'model:write', 'evaluation:read'],
+      availableEnvs: ['test'] as const,
+    };
+  }
+  // admin: 双环境，全权限
   return {
     permissions: [
-      'dsb',
-      'mdl',
-      'eva',
-      'dst',
-      'sys',
-      'testdsb',
-      'testmdl',
-      'testeva',
-      'testdst',
-      'testsys',
+      'dashboard',
+      'model:read', 'model:write', 'model:delete', 'model:export',
+      'evaluation:read', 'evaluation:write',
+      'dataset:read', 'dataset:write', 'dataset:upload',
+      'system:read', 'system:write',
     ],
+    availableEnvs: ['prod', 'test'] as const,
   };
 }
 
@@ -47,9 +55,8 @@ function Login() {
   const login = useAppStore((s) => s.login);
 
   const handleFinish = (values: LoginForm) => {
-    // TODO: 替换为真实登录 API
     if (values.username && values.password) {
-      const { permissions } = mockLogin(values.username);
+      const { permissions, availableEnvs } = mockLogin(values.username);
 
       login({
         token: 'mock-token',
@@ -61,9 +68,10 @@ function Login() {
           createdAt: '2025-01-01',
         },
         permissions,
+        availableEnvs: [...availableEnvs],
       });
 
-      messageApi.success(`登录成功，权限数：${permissions.length}`);
+      messageApi.success(`登录成功，环境：${availableEnvs.join('/')}`);
       navigate('/');
     }
   };

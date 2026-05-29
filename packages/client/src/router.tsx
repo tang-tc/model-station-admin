@@ -58,7 +58,7 @@ export const router = createBrowserRouter([
       {
         index: true,
         element: (
-          <AuthGuard permission="dsb">
+          <AuthGuard permission="dashboard">
             <LazyLoad>
               <Dashboard />
             </LazyLoad>
@@ -68,7 +68,7 @@ export const router = createBrowserRouter([
       {
         path: 'models',
         element: (
-          <AuthGuard permission="mdl">
+          <AuthGuard permission="model:read">
             <LazyLoad>
               <Models />
             </LazyLoad>
@@ -78,7 +78,7 @@ export const router = createBrowserRouter([
       {
         path: 'evaluation',
         element: (
-          <AuthGuard permission="eva">
+          <AuthGuard permission="evaluation:read">
             <LazyLoad>
               <Evaluation />
             </LazyLoad>
@@ -88,7 +88,7 @@ export const router = createBrowserRouter([
       {
         path: 'datasets',
         element: (
-          <AuthGuard permission="dst">
+          <AuthGuard permission="dataset:read">
             <LazyLoad>
               <Datasets />
             </LazyLoad>
@@ -98,7 +98,7 @@ export const router = createBrowserRouter([
       {
         path: 'system',
         element: (
-          <AuthGuard permission="sys">
+          <AuthGuard permission="system:read">
             <LazyLoad>
               <System />
             </LazyLoad>

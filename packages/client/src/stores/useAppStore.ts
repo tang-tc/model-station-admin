@@ -1,14 +1,15 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { EnvType } from '@/lib/env';
-import { ENV_CONFIG, parseAvailableEnvs } from '@/lib/env';
-import { hasPermission, resolveEnvPermissions } from '@/lib/permission';
+import { ENV_CONFIG } from '@/lib/env';
+import { hasPermission } from '@/lib/permission';
 import type { UserInfo } from '@/types';
 
 export interface LoginState {
   token: string;
   user: UserInfo;
   permissions: string[];
+  availableEnvs: EnvType[];
 }
 
 interface AppState {
@@ -29,7 +30,6 @@ interface AppState {
   availableEnvs: EnvType[];
   switchEnv: (env: EnvType) => void;
   getBaseUrl: () => string;
-  getEnvPermissions: () => string[];
   checkPermission: (code: string) => boolean;
 }
 
@@ -45,29 +45,19 @@ const useAppStore = create<AppState>()(
       user: null,
       permissions: [],
       isLoggedIn: () => get().token !== null,
-      login: ({ token, user, permissions }) => {
-        const availableEnvs = parseAvailableEnvs(permissions);
+      login: ({ token, user, permissions, availableEnvs }) => {
         const currentEnv = availableEnvs.includes('prod') ? 'prod' : availableEnvs[0];
         set({ token, user, permissions, availableEnvs, currentEnv });
       },
       logout: () =>
-        set({
-          token: null,
-          user: null,
-          permissions: [],
-          availableEnvs: [],
-        }),
+        set({ token: null, user: null, permissions: [], availableEnvs: [] }),
 
       // 环境
       currentEnv: 'prod',
       availableEnvs: [],
       switchEnv: (env) => set({ currentEnv: env }),
       getBaseUrl: () => ENV_CONFIG[get().currentEnv].baseUrl,
-      getEnvPermissions: () => resolveEnvPermissions(get().permissions, get().currentEnv),
-      checkPermission: (code) => {
-        const envPerms = resolveEnvPermissions(get().permissions, get().currentEnv);
-        return hasPermission(envPerms, code);
-      },
+      checkPermission: (code) => hasPermission(get().permissions, code),
     }),
     {
       name: 'app-store',
