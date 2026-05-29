@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { Spin } from 'antd';
 import BaseLayout from '@/layouts/BaseLayout';
+import useAppStore from '@/stores/useAppStore';
 
 const Dashboard = lazy(() => import('@/features/dashboard'));
 const Models = lazy(() => import('@/features/models'));
@@ -10,6 +11,7 @@ const Datasets = lazy(() => import('@/features/datasets'));
 const System = lazy(() => import('@/features/system'));
 const Login = lazy(() => import('@/features/login'));
 const NotFound = lazy(() => import('@/features/not-found'));
+const Forbidden = lazy(() => import('@/features/forbidden'));
 
 function LazyLoad({ children }: { children: React.ReactNode }) {
   return (
@@ -23,6 +25,21 @@ function LazyLoad({ children }: { children: React.ReactNode }) {
       {children}
     </Suspense>
   );
+}
+
+/** 路由权限守卫 */
+function AuthGuard({ children, permission }: { children: ReactNode; permission?: string }) {
+  const { token, checkPermission } = useAppStore.getState();
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (permission && !checkPermission(permission)) {
+    return <Navigate to="/403" replace />;
+  }
+
+  return <>{children}</>;
 }
 
 export const router = createBrowserRouter([
@@ -41,44 +58,62 @@ export const router = createBrowserRouter([
       {
         index: true,
         element: (
-          <LazyLoad>
-            <Dashboard />
-          </LazyLoad>
+          <AuthGuard permission="dsb">
+            <LazyLoad>
+              <Dashboard />
+            </LazyLoad>
+          </AuthGuard>
         ),
       },
       {
         path: 'models',
         element: (
-          <LazyLoad>
-            <Models />
-          </LazyLoad>
+          <AuthGuard permission="mdl">
+            <LazyLoad>
+              <Models />
+            </LazyLoad>
+          </AuthGuard>
         ),
       },
       {
         path: 'evaluation',
         element: (
-          <LazyLoad>
-            <Evaluation />
-          </LazyLoad>
+          <AuthGuard permission="eva">
+            <LazyLoad>
+              <Evaluation />
+            </LazyLoad>
+          </AuthGuard>
         ),
       },
       {
         path: 'datasets',
         element: (
-          <LazyLoad>
-            <Datasets />
-          </LazyLoad>
+          <AuthGuard permission="dst">
+            <LazyLoad>
+              <Datasets />
+            </LazyLoad>
+          </AuthGuard>
         ),
       },
       {
         path: 'system',
         element: (
-          <LazyLoad>
-            <System />
-          </LazyLoad>
+          <AuthGuard permission="sys">
+            <LazyLoad>
+              <System />
+            </LazyLoad>
+          </AuthGuard>
         ),
       },
     ],
+  },
+  {
+    path: '/403',
+    element: (
+      <LazyLoad>
+        <Forbidden />
+      </LazyLoad>
+    ),
   },
   {
     path: '/404',
